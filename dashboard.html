@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel | Developer Barber</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="admin-body">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span class="admin-brand-mark">DB</span>
+            <div><h2>Developer</h2><small>Console de gestao</small></div>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-target="tab-visao-geral"><i class="fa-solid fa-chart-line icon"></i> Visao geral</a>
+            <a href="#" class="nav-item" data-target="tab-agenda"><i class="fa-regular fa-calendar-check icon"></i> Agenda</a>
+            <a href="#" class="nav-item" data-target="tab-clientes"><i class="fa-solid fa-users icon"></i> Clientes</a>
+            <a href="#" class="nav-item" data-target="tab-servicos"><i class="fa-solid fa-scissors icon"></i> Servicos</a>
+            <a href="#" class="nav-item" data-target="tab-horarios"><i class="fa-regular fa-clock icon"></i> Horarios</a>
+            <a href="#" class="nav-item" data-target="tab-equipe"><i class="fa-solid fa-user-tie icon"></i> Equipe</a>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btn-theme-toggle" class="btn-outline btn-full mb-4"><i class="fa-solid fa-moon"></i> Tema escuro</button>
+            <a href="#" onclick="window.adminLogout()" class="btn-sair"><i class="fa-solid fa-right-from-bracket icon"></i> Sair</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div><span class="topbar-kicker">Painel administrativo</span><h1 id="topbar-title">Visao geral</h1></div>
+            <div class="topbar-actions"><span class="system-status"><i></i> Sistema online</span><span id="topbar-usuario"></span></div>
+        </header>
+
+        <section id="tab-visao-geral" class="tab-content active">
+            <div class="grid-cards">
+                <div class="card-stat"><h3>Agendamentos hoje</h3><p class="stat-number" id="stat-hoje">-</p></div>
+                <div class="card-stat"><h3>Faturamento hoje</h3><p class="stat-number" id="stat-fat-hoje">-</p></div>
+                <div class="card-stat"><h3>Faturamento do mes</h3><p class="stat-number" id="stat-fat-mes">-</p></div>
+                <div class="card-stat"><h3>Total de clientes</h3><p class="stat-number" id="stat-clientes">-</p></div>
+            </div>
+            <div class="content-heading"><div><span>Operacao de hoje</span><h3>Proximos agendamentos</h3></div></div>
+            <div class="table-container">
+                <table class="admin-table"><thead><tr><th>Horario</th><th>Cliente</th><th>Servico</th><th>Barbeiro</th><th>Status</th></tr></thead>
+                <tbody id="lista-proximos"></tbody></table>
+            </div>
+        </section>
+
+        <section id="tab-agenda" class="tab-content">
+            <div class="flex-between mb-4">
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <input type="date" id="filtro-data-agenda" class="input-filtro">
+                    <select id="filtro-barbeiro-agenda" class="input-filtro"><option value="">Todos os barbeiros</option></select>
+                </div>
+                <button class="btn-primary" onclick="window.abrirModalAgendamentoAdmin()">+ Agendar manual</button>
+            </div>
+            <div class="table-container">
+                <table class="admin-table"><thead><tr><th>Horario</th><th>Cliente</th><th>Servico</th><th>Barbeiro</th><th>Status</th><th class="actions-column">Acoes</th></tr></thead>
+                <tbody id="lista-agenda"></tbody></table>
+            </div>
+        </section>
+
+        <section id="tab-clientes" class="tab-content">
+            <div class="flex-between mb-4"><input type="text" id="busca-cliente" class="input-filtro" placeholder="Buscar cliente por nome"></div>
+            <div class="table-container">
+                <table class="admin-table"><thead><tr><th>Nome</th><th>WhatsApp</th><th>Total cortes</th><th>Total gasto</th><th class="actions-column">Acoes</th></tr></thead>
+                <tbody id="lista-clientes"></tbody></table>
+            </div>
+        </section>
+
+        <section id="tab-servicos" class="tab-content">
+            <div class="flex-between mb-4">
+                <p class="text-muted">Segure e arraste os servicos para alterar a ordem exibida ao cliente.</p>
+                <button class="btn-primary" onclick="window.abrirModalServico()">+ Novo servico</button>
+            </div>
+            <div class="table-container">
+                <table class="admin-table services-table"><thead><tr><th aria-label="Reordenar"></th><th>Nome</th><th>Preco</th><th>Duracao</th><th class="actions-column">Acoes</th></tr></thead>
+                <tbody id="lista-servicos-admin"></tbody></table>
+            </div>
+        </section>
+
+        <section id="tab-horarios" class="tab-content">
+            <div class="grid-cards schedule-settings-grid">
+                <div class="card-form">
+                    <h3 style="margin-bottom:1.5rem;">Funcionamento</h3>
+                    <form id="form-horarios">
+                        <div class="form-group"><label>Abertura</label><input type="time" id="hora-abertura" value="09:00"></div>
+                        <div class="form-group"><label>Fechamento</label><input type="time" id="hora-fechamento" value="19:00"></div>
+                        <div class="form-group"><label>Inicio do almoco</label><input type="time" id="almoco-inicio" value="11:00"></div>
+                        <div class="form-group"><label>Fim do almoco</label><input type="time" id="almoco-fim" value="12:00"></div>
+                        <button type="submit" class="btn-primary">Salvar horarios</button>
+                    </form>
+                </div>
+                <div class="card-form">
+                    <span class="settings-kicker">Toda semana</span>
+                    <h3>Dias fixos sem atendimento</h3>
+                    <p class="text-muted settings-description">Ao bloquear domingo, por exemplo, todos os domingos ficam indisponiveis para clientes.</p>
+                    <div id="dias-semana-bloqueio" class="weekday-block-grid"></div>
+                </div>
+                <div class="card-form specific-block-card">
+                    <span class="settings-kicker">Excecao</span>
+                    <h3>Bloquear uma data especifica</h3>
+                    <p class="text-muted settings-description">Use para feriados, folgas ou qualquer fechamento pontual.</p>
+                    <div class="form-group"><label>Data</label><input type="date" id="data-bloquear"></div>
+                    <div class="form-group"><label>Motivo</label><input type="text" id="motivo-bloqueio" placeholder="Feriado, folga..."></div>
+                    <button class="btn-primary" onclick="window.bloquearDia()">Bloquear esta data</button>
+                </div>
+                <div class="card-form specific-block-card">
+                    <span class="settings-kicker">Proximas datas</span>
+                    <h3>Datas bloqueadas</h3>
+                    <div id="lista-dias-bloqueados"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-equipe" class="tab-content">
+            <div class="flex-between mb-4">
+                <p class="text-muted">Cadastre os barbeiros que aparecerao para o cliente.</p>
+                <button class="btn-primary" onclick="window.abrirModalBarbeiro()">+ Novo barbeiro</button>
+            </div>
+            <div class="table-container">
+                <table class="admin-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Funcao</th><th>Avaliacao</th><th class="actions-column">Acoes</th></tr></thead>
+                <tbody id="lista-equipe"></tbody></table>
+            </div>
+        </section>
+    </main>
+
+    <div id="modal-servico" class="modal-admin" style="display:none;">
+        <div class="modal-admin-box modal-servico-box">
+            <div class="modal-admin-header">
+                <div><small id="modal-servico-kicker">Catalogo de servicos</small><h2 id="modal-servico-titulo">Novo servico</h2></div>
+                <button type="button" class="modal-close-button" onclick="window.fecharModalServico()" aria-label="Fechar">&times;</button>
+            </div>
+            <form id="form-servico">
+                <input type="hidden" id="serv-id">
+                <div class="form-group form-group-wide"><label>Nome do servico</label><input type="text" id="serv-nome" placeholder="Ex: Corte degrade" maxlength="120" required></div>
+                <div class="form-group"><label>Preco (R$)</label><input type="number" id="serv-preco" min="0" step="0.01" placeholder="45,00" required></div>
+                <div class="form-group"><label>Duracao (min)</label><input type="number" id="serv-duracao" min="1" step="1" value="60" required></div>
+                <div class="modal-form-actions form-group-wide">
+                    <button type="button" class="btn-outline" onclick="window.fecharModalServico()">Cancelar</button>
+                    <button type="submit" id="btn-salvar-servico" class="btn-primary">Criar servico</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-ag-admin" class="modal-admin" style="display:none;">
+        <div class="modal-admin-box">
+            <div class="modal-admin-header"><h2>Agendar manual</h2><span onclick="window.fecharModalAgendamentoAdmin()">&times;</span></div>
+            <form id="form-ag-admin">
+                <div class="form-group"><label>Cliente</label><input type="text" id="ag-nome" required></div>
+                <div class="form-group"><label>WhatsApp</label><input type="tel" id="ag-tel" required></div>
+                <div class="form-group"><label>Servico</label><input type="text" id="ag-servico" required></div>
+                <div class="form-group"><label>Barbeiro</label><select id="ag-barbeiro-select" required></select></div>
+                <div class="form-group"><label>Data</label><input type="date" id="ag-data" required></div>
+                <div class="form-group"><label>Horario</label><input type="time" id="ag-hora" required></div>
+                <div class="form-group"><label>Valor</label><input type="number" id="ag-preco" step="0.01" required></div>
+                <button type="submit" class="btn-primary btn-full">Confirmar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-barbeiro" class="modal-admin" style="display:none;">
+        <div class="modal-admin-box">
+            <div class="modal-admin-header"><h2>Novo barbeiro</h2><span onclick="window.fecharModalBarbeiro()">&times;</span></div>
+            <form id="form-barbeiro">
+                <div class="form-group"><label>Nome</label><input type="text" id="barb-nome" required></div>
+                <div class="form-group"><label>E-mail</label><input type="email" id="barb-email" required></div>
+                <div class="form-group"><label>Senha inicial</label><input type="password" id="barb-senha" minlength="6" required></div>
+                <div class="form-group"><label>WhatsApp</label><input type="tel" id="barb-tel"></div>
+                <div class="form-group">
+                    <label>Foto do barbeiro</label>
+                    <div class="barber-photo-upload">
+                        <div id="barb-foto-preview" class="barber-photo-preview"><i class="fa-solid fa-user"></i></div>
+                        <input type="file" id="barb-foto" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                    <small class="field-help">JPG, PNG ou WebP, ate 1,5 MB.</small>
+                </div>
+                <button type="submit" class="btn-primary btn-full">Cadastrar barbeiro</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-cliente" class="modal-admin" style="display:none;">
+        <div class="modal-admin-box modal-cliente-box">
+            <div class="modal-admin-header"><h2>Perfil do cliente</h2><span onclick="window.fecharModalCliente()">&times;</span></div>
+            <div id="perfil-cliente-conteudo"></div>
+        </div>
+    </div>
+
+    <script type="module" src="js/admin.js"></script>
+</body>
+</html>

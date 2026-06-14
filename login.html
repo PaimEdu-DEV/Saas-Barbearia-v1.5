@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Developer Barber | Entrar</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="login-page">
+    <aside class="login-showcase">
+        <a class="login-brand" href="index.html">
+            <span>DB</span>
+            <strong>Developer Barber</strong>
+        </a>
+        <div class="showcase-copy">
+            <span class="showcase-label">Agenda digital</span>
+            <h1>Seu horario.<br>Seu barbeiro.<br>Sem espera.</h1>
+            <p>Entre para agendar, acompanhar seus atendimentos e avaliar sua experiencia.</p>
+        </div>
+        <div class="showcase-footer">
+            <span><i class="fa-solid fa-shield-halved"></i> Dados protegidos</span>
+            <span><i class="fa-solid fa-database"></i> Agenda em tempo real</span>
+        </div>
+    </aside>
+    <main class="auth-container">
+        <a href="index.html" class="btn-voltar"><i class="fa-solid fa-arrow-left"></i> Voltar para o inicio</a>
+        <div class="auth-card">
+            <div class="auth-header">
+                <span class="mobile-brand">DB</span>
+                <small>Bem-vindo</small>
+                <h2>Acesse sua conta</h2>
+                <p>Use seus dados para continuar.</p>
+            </div>
+            <div class="auth-tabs">
+                <button class="tab-btn active" data-tab="login">Entrar</button>
+                <button class="tab-btn" data-tab="cadastro">Cadastrar</button>
+            </div>
+
+            <div id="form-login" class="auth-form active">
+                <div class="input-group"><label>E-mail</label><div class="input-shell"><i class="fa-regular fa-envelope"></i><input type="email" id="login-email" placeholder="seu@email.com"></div></div>
+                <div class="input-group"><label>Senha</label><div class="input-shell"><i class="fa-solid fa-lock"></i><input type="password" id="login-senha" placeholder="Sua senha"></div></div>
+                <p id="erro-login" class="erro-msg"></p>
+                <button id="btn-login" class="btn-primary btn-full">Entrar</button>
+            </div>
+
+            <div id="form-cadastro" class="auth-form">
+                <div class="input-group"><label>Nome completo</label><div class="input-shell"><i class="fa-regular fa-user"></i><input type="text" id="cad-nome" placeholder="Seu nome completo"></div></div>
+                <div class="input-group"><label>E-mail</label><div class="input-shell"><i class="fa-regular fa-envelope"></i><input type="email" id="cad-email" placeholder="seu@email.com"></div></div>
+                <div class="input-group"><label>WhatsApp</label><div class="input-shell"><i class="fa-brands fa-whatsapp"></i><input type="tel" id="cad-whatsapp" placeholder="(00) 00000-0000"></div></div>
+                <div class="input-group"><label>Senha</label><div class="input-shell"><i class="fa-solid fa-lock"></i><input type="password" id="cad-senha" placeholder="Minimo 6 caracteres"></div></div>
+                <p id="erro-cadastro" class="erro-msg"></p>
+                <button id="btn-cadastro" class="btn-primary btn-full">Criar conta</button>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { cadastrarUsuario, getUsuarioAtual, loginUsuario } from "./js/auth.js";
+
+        const requestedRedirect = new URLSearchParams(window.location.search).get("redirect");
+        const adminRedirect = requestedRedirect === "dashboard.html";
+        const currentUser = await getUsuarioAtual(adminRedirect ? "staff" : "client");
+        if (currentUser) {
+            window.location.replace(currentUser.role === "cliente" ? "index.html" : "dashboard.html");
+        }
+
+        document.querySelectorAll(".tab-btn").forEach((button) => {
+            button.addEventListener("click", () => {
+                document.querySelectorAll(".tab-btn").forEach((item) => item.classList.remove("active"));
+                document.querySelectorAll(".auth-form").forEach((form) => form.classList.remove("active"));
+                button.classList.add("active");
+                document.getElementById(`form-${button.dataset.tab}`).classList.add("active");
+            });
+        });
+
+        document.getElementById("btn-login").addEventListener("click", async () => {
+            const email = document.getElementById("login-email").value.trim();
+            const senha = document.getElementById("login-senha").value;
+            const errorElement = document.getElementById("erro-login");
+            if (!email || !senha) {
+                errorElement.textContent = "Preencha e-mail e senha.";
+                return;
+            }
+            const button = document.getElementById("btn-login");
+            button.disabled = true;
+            button.textContent = "Entrando...";
+            try {
+                const user = await loginUsuario(email, senha);
+                if (adminRedirect && user.role === "cliente") {
+                    throw new Error("Use uma conta de administrador ou barbeiro para acessar o painel.");
+                }
+                window.location.replace(user.role === "cliente" ? "index.html" : "dashboard.html");
+            } catch (error) {
+                errorElement.textContent = error.message;
+                button.disabled = false;
+                button.textContent = "Entrar";
+            }
+        });
+
+        document.getElementById("btn-cadastro").addEventListener("click", async () => {
+            const nome = document.getElementById("cad-nome").value.trim();
+            const email = document.getElementById("cad-email").value.trim();
+            const whatsapp = document.getElementById("cad-whatsapp").value.trim();
+            const senha = document.getElementById("cad-senha").value;
+            const errorElement = document.getElementById("erro-cadastro");
+            if (!nome || !email || !whatsapp || !senha) {
+                errorElement.textContent = "Preencha todos os campos.";
+                return;
+            }
+            if (senha.length < 6) {
+                errorElement.textContent = "A senha deve ter no minimo 6 caracteres.";
+                return;
+            }
+            const button = document.getElementById("btn-cadastro");
+            button.disabled = true;
+            button.textContent = "Criando conta...";
+            try {
+                await cadastrarUsuario(nome, email, senha, whatsapp);
+                window.location.href = "index.html";
+            } catch (error) {
+                errorElement.textContent = error.message;
+                button.disabled = false;
+                button.textContent = "Criar conta";
+            }
+        });
+    </script>
+</body>
+</html>

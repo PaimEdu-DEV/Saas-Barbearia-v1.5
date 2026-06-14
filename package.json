@@ -1,0 +1,22 @@
+{
+  "name": "barbearia-digital",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema multiempresa de gestao para barbearias",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:init": "node scripts/init-db.js",
+    "test:api": "node scripts/test-api.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mssql": "^11.0.1",
+    "msnodesqlv8": "^5.1.0"
+  }
+}

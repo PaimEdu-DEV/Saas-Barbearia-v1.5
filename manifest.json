@@ -1,0 +1,10 @@
+{
+  "name": "Developer Barber",
+  "short_name": "Barber",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f1ec",
+  "theme_color": "#17201d",
+  "description": "Agendamento e gestao da Developer Barber"
+}

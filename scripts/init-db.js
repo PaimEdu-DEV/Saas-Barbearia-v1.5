@@ -1,0 +1,229 @@
+require("dotenv").config();
+
+const bcrypt = require("bcryptjs");
+const sql = require("mssql/msnodesqlv8");
+const { buildConfig, databaseName } = require("../db");
+
+function safeDatabaseName(name) {
+  if (!/^[A-Za-z0-9_]+$/.test(name)) {
+    throw new Error("DB_NAME contem caracteres invalidos.");
+  }
+  return name;
+}
+
+async function ensureDatabase() {
+  const name = safeDatabaseName(databaseName);
+  const master = await new sql.ConnectionPool(buildConfig("master")).connect();
+  try {
+    await master.request().query(`
+      IF DB_ID(N'${name}') IS NULL
+      BEGIN
+        CREATE DATABASE [${name}];
+      END
+    `);
+  } finally {
+    await master.close();
+  }
+}
+
+async function initialize() {
+  if (process.env.DB_CREATE_DATABASE !== "false") await ensureDatabase();
+
+  const pool = await new sql.ConnectionPool(buildConfig()).connect();
+  try {
+    await pool.request().batch(`
+      IF OBJECT_ID('dbo.Barbearias', 'U') IS NULL
+      CREATE TABLE dbo.Barbearias (
+        Id INT IDENTITY PRIMARY KEY,
+        Slug NVARCHAR(80) NOT NULL UNIQUE,
+        Nome NVARCHAR(150) NOT NULL,
+        NomeExibicao NVARCHAR(150) NOT NULL,
+        CorPrimaria NVARCHAR(20) NOT NULL DEFAULT '#d4af37',
+        Telefone NVARCHAR(30) NULL,
+        Ativa BIT NOT NULL DEFAULT 1,
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+      );
+
+      IF OBJECT_ID('dbo.Usuarios', 'U') IS NULL
+      CREATE TABLE dbo.Usuarios (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        Nome NVARCHAR(150) NOT NULL,
+        Email NVARCHAR(255) NOT NULL,
+        Telefone NVARCHAR(30) NULL,
+        SenhaHash NVARCHAR(255) NOT NULL,
+        Perfil NVARCHAR(20) NOT NULL,
+        Bloqueado BIT NOT NULL DEFAULT 0,
+        Observacoes NVARCHAR(1000) NULL,
+        FotoUrl NVARCHAR(MAX) NULL,
+        Ativo BIT NOT NULL DEFAULT 1,
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_Usuarios_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id),
+        CONSTRAINT CK_Usuarios_Perfil CHECK (Perfil IN ('admin', 'barbeiro', 'cliente')),
+        CONSTRAINT UQ_Usuarios_BarbeariaEmail UNIQUE (BarbeariaId, Email)
+      );
+
+      IF OBJECT_ID('dbo.Servicos', 'U') IS NULL
+      CREATE TABLE dbo.Servicos (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        Nome NVARCHAR(120) NOT NULL,
+        Preco DECIMAL(10,2) NOT NULL,
+        DuracaoMinutos INT NOT NULL DEFAULT 60,
+        Ordem INT NOT NULL DEFAULT 1,
+        Ativo BIT NOT NULL DEFAULT 1,
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_Servicos_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id),
+        CONSTRAINT CK_Servicos_Preco CHECK (Preco >= 0),
+        CONSTRAINT CK_Servicos_Duracao CHECK (DuracaoMinutos > 0)
+      );
+
+      IF COL_LENGTH('dbo.Usuarios', 'FotoUrl') IS NULL
+        ALTER TABLE dbo.Usuarios ADD FotoUrl NVARCHAR(MAX) NULL;
+
+      IF OBJECT_ID('dbo.ConfiguracoesHorario', 'U') IS NULL
+      CREATE TABLE dbo.ConfiguracoesHorario (
+        BarbeariaId INT PRIMARY KEY,
+        Abertura TIME(0) NOT NULL DEFAULT '09:00',
+        Fechamento TIME(0) NOT NULL DEFAULT '19:00',
+        AlmocoInicio TIME(0) NULL DEFAULT '12:00',
+        AlmocoFim TIME(0) NULL DEFAULT '13:00',
+        IntervaloMinutos INT NOT NULL DEFAULT 60,
+        CONSTRAINT FK_ConfiguracoesHorario_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id)
+      );
+
+      IF OBJECT_ID('dbo.DiasBloqueados', 'U') IS NULL
+      CREATE TABLE dbo.DiasBloqueados (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        Data DATE NOT NULL,
+        Motivo NVARCHAR(250) NULL,
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_DiasBloqueados_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id),
+        CONSTRAINT UQ_DiasBloqueados UNIQUE (BarbeariaId, Data)
+      );
+
+      IF OBJECT_ID('dbo.DiasSemanaBloqueados', 'U') IS NULL
+      CREATE TABLE dbo.DiasSemanaBloqueados (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        DiaSemana TINYINT NOT NULL,
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_DiasSemanaBloqueados_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id),
+        CONSTRAINT CK_DiasSemanaBloqueados_Dia CHECK (DiaSemana BETWEEN 0 AND 6),
+        CONSTRAINT UQ_DiasSemanaBloqueados UNIQUE (BarbeariaId, DiaSemana)
+      );
+
+      IF OBJECT_ID('dbo.Agendamentos', 'U') IS NULL
+      CREATE TABLE dbo.Agendamentos (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        ClienteId INT NULL,
+        BarbeiroId INT NOT NULL,
+        ServicoId INT NULL,
+        NomeCliente NVARCHAR(150) NOT NULL,
+        TelefoneCliente NVARCHAR(30) NULL,
+        ServicoNome NVARCHAR(120) NOT NULL,
+        Preco DECIMAL(10,2) NOT NULL,
+        Data DATE NOT NULL,
+        Hora TIME(0) NOT NULL,
+        DuracaoMinutos INT NOT NULL DEFAULT 60,
+        Status NVARCHAR(20) NOT NULL DEFAULT 'Confirmado',
+        Avaliado BIT NOT NULL DEFAULT 0,
+        Observacoes NVARCHAR(500) NULL,
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        AtualizadoEm DATETIME2 NULL,
+        CONSTRAINT FK_Agendamentos_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id),
+        CONSTRAINT FK_Agendamentos_Clientes FOREIGN KEY (ClienteId) REFERENCES dbo.Usuarios(Id),
+        CONSTRAINT FK_Agendamentos_Barbeiros FOREIGN KEY (BarbeiroId) REFERENCES dbo.Usuarios(Id),
+        CONSTRAINT FK_Agendamentos_Servicos FOREIGN KEY (ServicoId) REFERENCES dbo.Servicos(Id),
+        CONSTRAINT CK_Agendamentos_Status CHECK (Status IN ('Confirmado', 'Concluido', 'Cancelado', 'Faltou'))
+      );
+
+      IF NOT EXISTS (
+        SELECT 1 FROM sys.indexes
+        WHERE name = 'UX_Agendamentos_HorarioAtivo' AND object_id = OBJECT_ID('dbo.Agendamentos')
+      )
+      CREATE UNIQUE INDEX UX_Agendamentos_HorarioAtivo
+        ON dbo.Agendamentos (BarbeariaId, BarbeiroId, Data, Hora)
+        WHERE Status IN ('Confirmado', 'Concluido');
+
+      IF OBJECT_ID('dbo.Avaliacoes', 'U') IS NULL
+      CREATE TABLE dbo.Avaliacoes (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        AgendamentoId INT NOT NULL UNIQUE,
+        ClienteId INT NOT NULL,
+        BarbeiroId INT NOT NULL,
+        Nota TINYINT NOT NULL,
+        Comentario NVARCHAR(1000) NULL,
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_Avaliacoes_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id),
+        CONSTRAINT FK_Avaliacoes_Agendamentos FOREIGN KEY (AgendamentoId) REFERENCES dbo.Agendamentos(Id),
+        CONSTRAINT FK_Avaliacoes_Clientes FOREIGN KEY (ClienteId) REFERENCES dbo.Usuarios(Id),
+        CONSTRAINT FK_Avaliacoes_Barbeiros FOREIGN KEY (BarbeiroId) REFERENCES dbo.Usuarios(Id),
+        CONSTRAINT CK_Avaliacoes_Nota CHECK (Nota BETWEEN 1 AND 5)
+      );
+    `);
+
+    const adminHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || "Admin@123", 12);
+    const clientHash = await bcrypt.hash("Cliente@123", 12);
+    const barberHash = await bcrypt.hash("Barbeiro@123", 12);
+
+    const seed = pool.request();
+    seed.input("adminEmail", sql.NVarChar, (process.env.ADMIN_EMAIL || "admin@garagembarber.local").toLowerCase());
+    seed.input("adminName", sql.NVarChar, process.env.ADMIN_NAME || "Administrador");
+    seed.input("adminHash", sql.NVarChar, adminHash);
+    seed.input("clientHash", sql.NVarChar, clientHash);
+    seed.input("barberHash", sql.NVarChar, barberHash);
+    await seed.batch(`
+      DECLARE @BarbeariaId INT;
+
+      SELECT @BarbeariaId = Id FROM dbo.Barbearias WHERE Slug = 'garagem-barber';
+      IF @BarbeariaId IS NULL
+      BEGIN
+        INSERT INTO dbo.Barbearias (Slug, Nome, NomeExibicao, Telefone)
+        VALUES ('garagem-barber', 'Developer Barber', 'Developer Barber', '(11) 99999-9999');
+        SET @BarbeariaId = SCOPE_IDENTITY();
+      END;
+      ELSE
+        UPDATE dbo.Barbearias
+        SET Nome = 'Developer Barber', NomeExibicao = 'Developer Barber'
+        WHERE Id = @BarbeariaId;
+
+      IF NOT EXISTS (SELECT 1 FROM dbo.ConfiguracoesHorario WHERE BarbeariaId = @BarbeariaId)
+        INSERT INTO dbo.ConfiguracoesHorario
+          (BarbeariaId, Abertura, Fechamento, AlmocoInicio, AlmocoFim, IntervaloMinutos)
+        VALUES (@BarbeariaId, '09:00', '19:00', '11:00', '12:00', 60);
+
+      IF NOT EXISTS (SELECT 1 FROM dbo.Usuarios WHERE BarbeariaId = @BarbeariaId AND Email = @adminEmail)
+        INSERT INTO dbo.Usuarios (BarbeariaId, Nome, Email, Telefone, SenhaHash, Perfil)
+        VALUES (@BarbeariaId, @adminName, @adminEmail, '(00) 00000-0000', @adminHash, 'admin');
+
+      IF NOT EXISTS (SELECT 1 FROM dbo.Usuarios WHERE BarbeariaId = @BarbeariaId AND Email = 'joao@garagembarber.local')
+        INSERT INTO dbo.Usuarios (BarbeariaId, Nome, Email, Telefone, SenhaHash, Perfil)
+        VALUES (@BarbeariaId, 'Joao Barbeiro', 'joao@garagembarber.local', '(11) 98888-1111', @barberHash, 'barbeiro');
+
+      IF NOT EXISTS (SELECT 1 FROM dbo.Usuarios WHERE BarbeariaId = @BarbeariaId AND Email = 'cliente@teste.local')
+        INSERT INTO dbo.Usuarios (BarbeariaId, Nome, Email, Telefone, SenhaHash, Perfil)
+        VALUES (@BarbeariaId, 'Cliente Teste', 'cliente@teste.local', '(11) 97777-2222', @clientHash, 'cliente');
+
+      IF NOT EXISTS (SELECT 1 FROM dbo.Servicos WHERE BarbeariaId = @BarbeariaId)
+      BEGIN
+        INSERT INTO dbo.Servicos (BarbeariaId, Nome, Preco, DuracaoMinutos, Ordem) VALUES
+          (@BarbeariaId, 'Corte Tradicional', 45.00, 60, 1),
+          (@BarbeariaId, 'Barba', 30.00, 60, 2),
+          (@BarbeariaId, 'Corte + Barba', 70.00, 60, 3);
+      END;
+    `);
+
+    console.log(`Banco ${databaseName} inicializado com sucesso.`);
+  } finally {
+    await pool.close();
+  }
+}
+
+initialize().catch((error) => {
+  console.error("Falha ao inicializar o banco:", error);
+  process.exitCode = 1;
+});

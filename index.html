@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#17201d">
+    <title>Developer Barber | Agendamento</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/index.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a class="brand" href="index.html" aria-label="Developer Barber">
+                <span class="brand-mark">DB</span>
+                <span class="brand-copy">
+                    <strong>Developer Barber</strong>
+                    <small>Barbearia & cuidado</small>
+                </span>
+            </a>
+            <nav class="nav-cliente" id="nav-cliente">
+                <a href="login.html" class="btn-outline">Entrar</a>
+                <a href="login.html" class="btn-primary">Criar conta</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container hero-layout">
+                <div class="hero-copy">
+                    <span class="eyebrow"><i class="fa-solid fa-location-dot"></i> Atendimento com hora marcada</span>
+                    <h1>Seu proximo corte, <span>sem perder tempo.</span></h1>
+                    <p>Escolha o servico, o profissional e o melhor horario. A confirmacao acontece na hora.</p>
+                    <div class="hero-actions">
+                        <a href="#servicos" class="btn-primary btn-large">Agendar agora <i class="fa-solid fa-arrow-right"></i></a>
+                        <span class="hero-note"><i class="fa-regular fa-clock"></i> Leva menos de 1 minuto</span>
+                    </div>
+                </div>
+                <aside class="hero-panel">
+                    <div class="panel-top">
+                        <span>Hoje na Garagem</span>
+                        <span class="status-dot">Aberto</span>
+                    </div>
+                    <div class="panel-time">
+                        <strong>09:00 - 19:00</strong>
+                        <span>Pausa das 11:00 as 12:00</span>
+                    </div>
+                    <div class="panel-feature">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        <div><strong>Reserva imediata</strong><span>Horarios atualizados em tempo real</span></div>
+                    </div>
+                    <div class="panel-feature">
+                        <i class="fa-solid fa-user-check"></i>
+                        <div><strong>Escolha seu barbeiro</strong><span>Veja a avaliacao de cada profissional</span></div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section id="servicos" class="services-section">
+            <div class="container">
+                <div class="section-heading-row">
+                    <div class="section-header">
+                        <span class="section-kicker">Servicos</span>
+                        <h3>O que vamos fazer hoje?</h3>
+                        <p>Valores e duracoes atualizados diretamente pela barbearia.</p>
+                    </div>
+                    <span class="live-label"><span></span> Agenda online</span>
+                </div>
+                <div class="grid-barbeiros" id="lista-servicos">
+                    <div class="service-skeleton"></div>
+                    <div class="service-skeleton"></div>
+                    <div class="service-skeleton"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-content">
+            <div class="brand compact"><span class="brand-mark">DB</span><strong>Developer Barber</strong></div>
+            <p>Agendamento simples. Atendimento no horario.</p>
+        </div>
+    </footer>
+
+    <div id="modal-agendamento" class="modal-overlay" style="display:none;">
+        <div class="modal-box">
+            <div class="booking-progress">
+                <span class="active">1</span><i></i><span>2</span><i></i><span>3</span>
+            </div>
+            <div id="step-barbeiro">
+                <div class="modal-header">
+                    <div><small>Passo 1 de 3</small><h2>Escolha o profissional</h2></div>
+                    <button class="modal-fechar" onclick="fecharModal()" aria-label="Fechar">&times;</button>
+                </div>
+                <div id="info-servico-step1" class="modal-servico-info"></div>
+                <div id="lista-barbeiros-modal" class="grid-barbeiros-modal"></div>
+            </div>
+
+            <div id="step-horario" style="display:none;">
+                <div class="modal-header">
+                    <div><small>Passo 2 de 3</small><h2>Data e horario</h2></div>
+                    <button class="modal-fechar" onclick="fecharModal()" aria-label="Fechar">&times;</button>
+                </div>
+                <div id="info-resumo-step2" class="modal-servico-info"></div>
+                <div class="booking-date-section">
+                    <div class="booking-date-heading">
+                        <div><small>Proximos 3 meses</small><strong>Escolha um dia no calendario</strong></div>
+                        <span id="total-dias-disponiveis"></span>
+                    </div>
+                    <input type="hidden" id="data-agendamento">
+                    <div id="lista-datas-disponiveis" class="available-dates"></div>
+                    <p id="msg-sem-datas" class="empty-message" style="display:none;"></p>
+                </div>
+                <div id="container-horarios" style="display:none;">
+                    <label class="modal-label">Horarios disponiveis</label>
+                    <div id="grid-horarios" class="grid-horarios"></div>
+                    <p id="msg-sem-horario" class="empty-message" style="display:none;"></p>
+                </div>
+                <button class="btn-outline btn-full" onclick="voltarStep1()"><i class="fa-solid fa-arrow-left"></i> Trocar profissional</button>
+            </div>
+
+            <div id="step-confirmar" style="display:none;">
+                <div class="modal-header">
+                    <div><small>Passo 3 de 3</small><h2>Revise sua reserva</h2></div>
+                    <button class="modal-fechar" onclick="fecharModal()" aria-label="Fechar">&times;</button>
+                </div>
+                <div id="resumo-agendamento" class="modal-servico-info"></div>
+                <div class="booking-user">
+                    <div class="modal-campo"><label>Cliente</label><input type="text" id="nome-cliente-ag" class="modal-input" readonly></div>
+                    <div class="modal-campo"><label>WhatsApp</label><input type="tel" id="tel-cliente-ag" class="modal-input" readonly></div>
+                </div>
+                <button id="btn-confirmar-ag" class="btn-primary btn-full">Confirmar agendamento</button>
+                <div id="aviso-login" class="login-warning" style="display:none;">
+                    <p>Entre na sua conta para concluir a reserva.</p>
+                    <a href="login.html" class="btn-primary">Fazer login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
