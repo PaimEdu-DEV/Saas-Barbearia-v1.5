@@ -216,6 +216,44 @@
     animation: formIn .2s ease;
 }
 
+.current-account {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 22px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #f7f5ef;
+}
+
+.current-account strong {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    letter-spacing: -.025em;
+}
+
+.current-account span {
+    color: var(--text-muted);
+    font-size: .82rem;
+}
+
+.current-account div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.current-account .btn-primary,
+.current-account .btn-outline {
+    min-height: 42px;
+    margin-top: 0;
+    padding-inline: 12px;
+    font-size: .78rem;
+    text-align: center;
+}
+
 @keyframes formIn {
     from { opacity: 0; transform: translateY(4px); }
 }
@@ -322,11 +360,16 @@
 
     .auth-tabs,
     .auth-form,
+    .current-account,
     .input-group,
     .input-shell,
     .auth-card .btn-primary {
         width: 100%;
         max-width: 100%;
         min-width: 0;
+    }
+
+    .current-account div {
+        grid-template-columns: 1fr;
     }
 }

@@ -58,12 +58,29 @@
 
     <script type="module">
         import { cadastrarUsuario, getUsuarioAtual, loginUsuario } from "./js/auth.js";
+        import { clearSession } from "./js/api.js";
 
         const requestedRedirect = new URLSearchParams(window.location.search).get("redirect");
         const adminRedirect = requestedRedirect === "dashboard.html";
         const currentUser = await getUsuarioAtual(adminRedirect ? "staff" : "client");
         if (currentUser) {
-            window.location.replace(currentUser.role === "cliente" ? "index.html" : "dashboard.html");
+            const card = document.querySelector(".auth-card");
+            card.insertAdjacentHTML("afterbegin", `
+                <div class="current-account">
+                    <strong>Voce esta como ${currentUser.nome}</strong>
+                    <span>${currentUser.email}</span>
+                    <div>
+                        <a class="btn-primary" href="${currentUser.role === "cliente" ? "index.html" : "dashboard.html"}">Continuar</a>
+                        <button type="button" id="btn-trocar-conta" class="btn-outline">Usar outra conta</button>
+                    </div>
+                </div>
+            `);
+            document.querySelector(".auth-tabs").style.display = "none";
+            document.querySelectorAll(".auth-form").forEach((form) => form.style.display = "none");
+            document.getElementById("btn-trocar-conta").addEventListener("click", () => {
+                clearSession(currentUser.role === "cliente" ? "client" : "staff");
+                window.location.reload();
+            });
         }
 
         document.querySelectorAll(".tab-btn").forEach((button) => {

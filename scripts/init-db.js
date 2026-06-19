@@ -89,8 +89,13 @@ async function initialize() {
         AlmocoInicio TIME(0) NULL DEFAULT '12:00',
         AlmocoFim TIME(0) NULL DEFAULT '13:00',
         IntervaloMinutos INT NOT NULL DEFAULT 60,
+        CancelamentoAntecedenciaDias INT NOT NULL DEFAULT 2,
         CONSTRAINT FK_ConfiguracoesHorario_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id)
       );
+
+      IF COL_LENGTH('dbo.ConfiguracoesHorario', 'CancelamentoAntecedenciaDias') IS NULL
+        ALTER TABLE dbo.ConfiguracoesHorario ADD CancelamentoAntecedenciaDias INT NOT NULL
+          CONSTRAINT DF_ConfiguracoesHorario_CancelamentoAntecedenciaDias DEFAULT 2 WITH VALUES;
 
       IF OBJECT_ID('dbo.DiasBloqueados', 'U') IS NULL
       CREATE TABLE dbo.DiasBloqueados (
@@ -164,18 +169,63 @@ async function initialize() {
         CONSTRAINT FK_Avaliacoes_Barbeiros FOREIGN KEY (BarbeiroId) REFERENCES dbo.Usuarios(Id),
         CONSTRAINT CK_Avaliacoes_Nota CHECK (Nota BETWEEN 1 AND 5)
       );
+
+      IF OBJECT_ID('dbo.FinanceiroMovimentacoes', 'U') IS NULL
+      CREATE TABLE dbo.FinanceiroMovimentacoes (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        Data DATE NOT NULL,
+        Tipo NVARCHAR(20) NOT NULL,
+        Categoria NVARCHAR(80) NOT NULL,
+        Descricao NVARCHAR(250) NOT NULL,
+        Valor DECIMAL(10,2) NOT NULL,
+        Status NVARCHAR(20) NOT NULL DEFAULT 'Confirmado',
+        FormaPagamento NVARCHAR(30) NULL,
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_FinanceiroMovimentacoes_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id),
+        CONSTRAINT CK_FinanceiroMovimentacoes_Tipo CHECK (Tipo IN ('Entrada','Saida'))
+      );
+
+      IF OBJECT_ID('dbo.FinanceiroDespesas', 'U') IS NULL
+      CREATE TABLE dbo.FinanceiroDespesas (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        Descricao NVARCHAR(250) NOT NULL,
+        Categoria NVARCHAR(80) NOT NULL,
+        Data DATE NOT NULL,
+        Valor DECIMAL(10,2) NOT NULL,
+        Status NVARCHAR(20) NOT NULL DEFAULT 'Pendente',
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_FinanceiroDespesas_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id)
+      );
+
+      IF OBJECT_ID('dbo.FinanceiroContas', 'U') IS NULL
+      CREATE TABLE dbo.FinanceiroContas (
+        Id INT IDENTITY PRIMARY KEY,
+        BarbeariaId INT NOT NULL,
+        Conta NVARCHAR(250) NOT NULL,
+        Categoria NVARCHAR(80) NOT NULL,
+        Valor DECIMAL(10,2) NOT NULL,
+        Vencimento DATE NOT NULL,
+        Status NVARCHAR(20) NOT NULL DEFAULT 'Pendente',
+        CriadoEm DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_FinanceiroContas_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id)
+      );
+
+      IF OBJECT_ID('dbo.FinanceiroMetas', 'U') IS NULL
+      CREATE TABLE dbo.FinanceiroMetas (
+        BarbeariaId INT PRIMARY KEY,
+        MetaMensal DECIMAL(10,2) NOT NULL DEFAULT 10000,
+        CONSTRAINT FK_FinanceiroMetas_Barbearias FOREIGN KEY (BarbeariaId) REFERENCES dbo.Barbearias(Id)
+      );
     `);
 
     const adminHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || "Admin@123", 12);
-    const clientHash = await bcrypt.hash("Cliente@123", 12);
-    const barberHash = await bcrypt.hash("Barbeiro@123", 12);
 
     const seed = pool.request();
     seed.input("adminEmail", sql.NVarChar, (process.env.ADMIN_EMAIL || "admin@garagembarber.local").toLowerCase());
     seed.input("adminName", sql.NVarChar, process.env.ADMIN_NAME || "Administrador");
     seed.input("adminHash", sql.NVarChar, adminHash);
-    seed.input("clientHash", sql.NVarChar, clientHash);
-    seed.input("barberHash", sql.NVarChar, barberHash);
     await seed.batch(`
       DECLARE @BarbeariaId INT;
 
@@ -196,17 +246,17 @@ async function initialize() {
           (BarbeariaId, Abertura, Fechamento, AlmocoInicio, AlmocoFim, IntervaloMinutos)
         VALUES (@BarbeariaId, '09:00', '19:00', '11:00', '12:00', 60);
 
+      IF NOT EXISTS (SELECT 1 FROM dbo.FinanceiroMetas WHERE BarbeariaId = @BarbeariaId)
+        INSERT INTO dbo.FinanceiroMetas (BarbeariaId, MetaMensal)
+        VALUES (@BarbeariaId, 10000);
+
       IF NOT EXISTS (SELECT 1 FROM dbo.Usuarios WHERE BarbeariaId = @BarbeariaId AND Email = @adminEmail)
         INSERT INTO dbo.Usuarios (BarbeariaId, Nome, Email, Telefone, SenhaHash, Perfil)
         VALUES (@BarbeariaId, @adminName, @adminEmail, '(00) 00000-0000', @adminHash, 'admin');
 
-      IF NOT EXISTS (SELECT 1 FROM dbo.Usuarios WHERE BarbeariaId = @BarbeariaId AND Email = 'joao@garagembarber.local')
-        INSERT INTO dbo.Usuarios (BarbeariaId, Nome, Email, Telefone, SenhaHash, Perfil)
-        VALUES (@BarbeariaId, 'Joao Barbeiro', 'joao@garagembarber.local', '(11) 98888-1111', @barberHash, 'barbeiro');
-
-      IF NOT EXISTS (SELECT 1 FROM dbo.Usuarios WHERE BarbeariaId = @BarbeariaId AND Email = 'cliente@teste.local')
-        INSERT INTO dbo.Usuarios (BarbeariaId, Nome, Email, Telefone, SenhaHash, Perfil)
-        VALUES (@BarbeariaId, 'Cliente Teste', 'cliente@teste.local', '(11) 97777-2222', @clientHash, 'cliente');
+      UPDATE dbo.Usuarios
+      SET Nome = @adminName
+      WHERE BarbeariaId = @BarbeariaId AND Email = @adminEmail AND Perfil = 'admin';
 
       IF NOT EXISTS (SELECT 1 FROM dbo.Servicos WHERE BarbeariaId = @BarbeariaId)
       BEGIN

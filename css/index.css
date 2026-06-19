@@ -59,6 +59,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
 }
 
 .nav-user-name {
@@ -400,7 +401,7 @@
 }
 
 .modal-box {
-    width: min(100%, 570px);
+    width: min(100%, 760px);
     max-height: 92vh;
     overflow-y: auto;
     padding: 24px;
@@ -448,62 +449,75 @@
 }
 
 .available-dates {
-    display: grid;
-    gap: 18px;
-    max-height: 380px;
-    overflow-y: auto;
-    padding: 2px 5px 10px 2px;
+    display: block;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--border);
 }
 
-.calendar-month {
-    padding: 14px;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: #fff;
-}
-
-.calendar-month h3 {
-    margin-bottom: 12px;
+.booking-month-title {
+    margin: 3px 0 20px;
     color: var(--ink);
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: 1.35rem;
+    text-align: center;
     text-transform: capitalize;
 }
 
-.calendar-weekdays,
-.calendar-grid {
+.date-strip-wrap,
+.grid-horarios {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    align-items: center;
+    gap: 10px;
 }
 
-.calendar-weekdays {
-    margin-bottom: 5px;
-    color: var(--text-muted);
-    font-size: .58rem;
-    font-weight: 800;
-    text-align: center;
-    text-transform: uppercase;
+.date-strip,
+.time-strip {
+    min-width: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 64px;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 12px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
 }
 
-.calendar-empty {
-    min-height: 55px;
+.date-strip::-webkit-scrollbar,
+.time-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.date-nav-button,
+.time-nav-button {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    color: var(--ink);
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(23,32,29,.08);
+    cursor: pointer;
 }
 
 .available-date-button {
     min-width: 0;
-    min-height: 55px;
+    min-height: 84px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 6px 2px;
+    gap: 4px;
+    padding: 8px 4px;
     border: 1px solid var(--border);
     border-radius: 10px;
     color: var(--ink);
     background: #fff;
     cursor: pointer;
+    scroll-snap-align: start;
     transition: transform .18s, border-color .18s, background .18s;
 }
 
@@ -527,12 +541,28 @@
 .available-date-button strong {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: 1.05rem;
     line-height: 1;
 }
 
-.available-date-button.lotado,
-.available-date-button.bloqueado {
+.available-date-button i {
+    width: 22px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 99px;
+    color: transparent;
+    background: #d7d4cd;
+}
+
+.available-date-button.availability-high i {
+    background: #16a46c;
+}
+
+.available-date-button.availability-medium i {
+    background: #d7a21d;
+}
+
+.available-date-button.unavailable {
     color: #8f9692;
     background: #ecebe8;
     border-color: #e2dfd9;
@@ -540,7 +570,8 @@
     opacity: .58;
 }
 
-.available-date-button.bloqueado {
+.available-date-button.bloqueado,
+.available-date-button.lotado {
     color: #aa746d;
     background: #f5e8e6;
 }
@@ -635,24 +666,31 @@
 }
 
 .grid-barbeiros-modal {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 2px 2px 12px;
+    scrollbar-width: none;
+}
+
+.grid-barbeiros-modal::-webkit-scrollbar {
+    display: none;
 }
 
 .card-barbeiro-modal {
-    min-height: 150px;
+    min-width: 132px;
+    min-height: 132px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    gap: 7px;
-    padding: 18px;
+    gap: 8px;
+    padding: 14px 12px;
     border: 1px solid var(--border);
     border-radius: 14px;
     color: var(--ink);
     background: var(--surface);
-    text-align: left;
+    text-align: center;
     cursor: pointer;
     transition: border-color .18s, background .18s;
 }
@@ -663,12 +701,12 @@
 }
 
 .avatar-barbeiro {
-    width: 42px;
-    height: 42px;
+    width: 58px;
+    height: 58px;
     display: grid;
     place-items: center;
-    margin-bottom: 8px;
-    border-radius: 12px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
     color: var(--accent);
     background: var(--accent-soft);
 }
@@ -683,6 +721,48 @@
 .estrelas-barbeiro {
     color: var(--text-muted);
     font-size: .76rem;
+}
+
+.estrelas-barbeiro i {
+    color: var(--accent);
+}
+
+.review-copy {
+    margin-bottom: 18px;
+    color: var(--text-muted);
+}
+
+.estrelas-container {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.estrela-btn {
+    border: 0;
+    color: #d7d4cd;
+    background: transparent;
+    font-size: 2.1rem;
+    cursor: pointer;
+}
+
+.estrela-btn.ativa,
+.estrela-btn:hover {
+    color: var(--accent);
+}
+
+.review-textarea {
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--ink);
+    background: #fff;
+    outline: none;
 }
 
 .modal-campo {
@@ -719,14 +799,42 @@
     background: #f3f1ec;
 }
 
-.grid-horarios {
+.booking-periods {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin: 20px auto 22px;
+    padding: 4px;
+    border-radius: 11px;
+    background: #efeeeb;
+}
+
+.period-button {
+    min-height: 38px;
+    border: 0;
+    border-radius: 8px;
+    color: var(--text-muted);
+    background: transparent;
+    cursor: pointer;
+}
+
+.period-button.selected {
+    color: var(--ink);
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(23,32,29,.08);
+}
+
+.period-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.grid-horarios {
     margin: 8px 0 18px;
 }
 
 .btn-horario {
+    min-width: 76px;
     min-height: 44px;
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -750,6 +858,42 @@
     color: var(--danger);
     background: #fcebea;
     font-size: .82rem;
+}
+
+.booking-total {
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 18px 0 18px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #f3f2ef;
+}
+
+.booking-total div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.booking-total span,
+.booking-total small {
+    color: var(--text-muted);
+    font-size: .82rem;
+}
+
+.booking-total strong {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1rem;
+}
+
+.booking-total div:last-child {
+    align-items: flex-end;
+}
+
+.booking-total div:last-child strong {
+    font-size: 1.45rem;
 }
 
 .booking-user {
@@ -797,8 +941,31 @@
         display: none;
     }
 
-    .nav-cliente > .btn-primary {
-        display: none;
+    .brand-copy strong {
+        max-width: 86px;
+        line-height: 1.05;
+    }
+
+    .nav-cliente {
+        gap: 6px;
+        flex: 1;
+        justify-content: flex-end;
+    }
+
+    .nav-cliente .btn-outline,
+    .nav-cliente .btn-primary,
+    .nav-cliente button {
+        min-height: 42px;
+        padding: 8px 13px;
+        border-radius: 999px;
+        font-size: .8rem;
+        line-height: 1.05;
+        white-space: normal;
+        text-align: center;
+    }
+
+    .nav-cliente a[href="meus-agendamentos.html"] {
+        width: 116px;
     }
 
     .brand-mark {
@@ -869,12 +1036,268 @@
         border-radius: 24px 24px 0 0;
     }
 
-    .grid-barbeiros-modal,
+    .modal-overlay[data-step="step-horario"] {
+        align-items: stretch;
+        background: #fff;
+        backdrop-filter: none;
+    }
+
+    .modal-overlay[data-step="step-horario"] .modal-box {
+        width: 100%;
+        max-height: none;
+        min-height: 100vh;
+        padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .modal-overlay[data-step="step-horario"] .booking-progress,
+    .modal-overlay[data-step="step-horario"] .modal-servico-info,
+    .modal-overlay[data-step="step-horario"] .booking-date-heading,
+    .modal-overlay[data-step="step-horario"] #total-dias-disponiveis,
+    .modal-overlay[data-step="step-horario"] #periodos-horario,
+    .modal-overlay[data-step="step-horario"] #step-horario > .btn-outline {
+        display: none;
+    }
+
+    .modal-overlay[data-step="step-horario"] .modal-header {
+        align-items: center;
+        justify-content: center;
+        min-height: 54px;
+        margin-bottom: 18px;
+        position: relative;
+    }
+
+    .modal-overlay[data-step="step-horario"] .modal-header small {
+        display: none;
+    }
+
+    .modal-overlay[data-step="step-horario"] .modal-header h2 {
+        margin: 0;
+        font-size: 1.32rem;
+        text-align: center;
+        letter-spacing: 0;
+    }
+
+    .modal-overlay[data-step="step-horario"] .modal-fechar {
+        position: absolute;
+        left: 0;
+        width: 42px;
+        height: 42px;
+        border: 0;
+        font-size: 0;
+        background: transparent;
+    }
+
+    .modal-overlay[data-step="step-horario"] .modal-fechar::before {
+        content: "\f060";
+        font-family: "Font Awesome 6 Free";
+        font-size: 1.3rem;
+        font-weight: 900;
+    }
+
+    .available-dates {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .mobile-calendar {
+        margin: 0 -4px;
+        padding-top: 10px;
+    }
+
+    .mobile-calendar-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+
+    .mobile-calendar-head h3 {
+        color: var(--ink);
+        font-family: var(--font-display);
+        font-size: 1.55rem;
+        text-transform: capitalize;
+    }
+
+    .mobile-calendar-head > div {
+        display: flex;
+        gap: 12px;
+    }
+
+    .mobile-month-nav {
+        width: 45px;
+        height: 45px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #d7d4cd;
+        border-radius: 11px;
+        color: var(--ink);
+        background: #fff;
+        font-size: 1rem;
+    }
+
+    .mobile-month-nav:disabled {
+        opacity: .35;
+    }
+
+    .mobile-weekdays,
+    .mobile-month-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .mobile-weekdays {
+        margin-bottom: 14px;
+        color: var(--text-muted);
+        font-size: .78rem;
+        text-align: center;
+    }
+
+    .mobile-day-button {
+        aspect-ratio: 1;
+        min-width: 0;
+        display: grid;
+        place-items: center;
+        position: relative;
+        border: 2px solid #e5e2dc;
+        border-radius: 50%;
+        color: #a0a4a2;
+        background: #fff;
+        font-size: .95rem;
+        cursor: pointer;
+    }
+
+    .mobile-day-button span {
+        transform: translateY(-1px);
+    }
+
+    .mobile-day-button i {
+        position: absolute;
+        bottom: 12%;
+        width: 22px;
+        height: 4px;
+        border-radius: 99px;
+        background: transparent;
+    }
+
+    .mobile-day-button.availability-high i {
+        background: #16a46c;
+    }
+
+    .mobile-day-button.availability-medium i {
+        background: #f1d10f;
+    }
+
+    .mobile-day-button.disponivel {
+        color: var(--ink);
+    }
+
+    .mobile-day-button.lotado,
+    .mobile-day-button.bloqueado,
+    .mobile-day-button.indisponivel {
+        color: #b7bab8;
+        background: #f2f2f1;
+    }
+
+    .mobile-day-button.selected {
+        color: var(--ink);
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        font-weight: 800;
+    }
+
+    #container-horarios {
+        margin: 22px -18px 0;
+        padding: 18px 18px 0;
+        border-top: 1px solid #e5e2dc;
+    }
+
+    .modal-overlay[data-step="step-horario"] .grid-horarios {
+        grid-template-columns: minmax(0, 1fr);
+        margin: 0 0 18px;
+    }
+
+    .modal-overlay[data-step="step-horario"] .time-nav-button {
+        display: none;
+    }
+
+    .modal-overlay[data-step="step-horario"] .time-strip {
+        grid-auto-columns: minmax(124px, 42vw);
+        gap: 14px;
+        padding: 0 18px 14px;
+        margin: 0 -18px;
+    }
+
+    .modal-overlay[data-step="step-horario"] .btn-horario {
+        min-height: 58px;
+        border: 0;
+        border-radius: 999px;
+        background: #efefee;
+        font-size: 1rem;
+    }
+
+    .modal-overlay[data-step="step-horario"] .btn-horario.selecionado {
+        color: var(--accent);
+        border: 3px solid var(--accent);
+        background: var(--accent-soft);
+    }
+
+    .booking-total {
+        margin: 18px 0 16px;
+        padding: 18px 0 0;
+        border-top: 1px solid #ece9e4;
+        background: transparent;
+    }
+
+    .booking-total div:first-child {
+        display: none;
+    }
+
+    .booking-total div:last-child {
+        align-items: flex-start;
+    }
+
+    .booking-total div:last-child small {
+        color: var(--text-muted);
+        font-weight: 800;
+    }
+
+    .booking-total div:last-child strong {
+        font-size: 1.7rem;
+    }
+
+    #btn-continuar-horario {
+        min-height: 58px;
+        border-radius: 14px;
+        background: var(--accent);
+        font-size: 1rem;
+    }
+
     .booking-user {
         grid-template-columns: 1fr;
     }
 
-    .grid-horarios {
-        grid-template-columns: repeat(3, 1fr);
+    .modal-overlay:not([data-step="step-horario"]) .grid-horarios {
+        grid-template-columns: 36px minmax(0, 1fr) 36px;
+        gap: 7px;
+    }
+
+    .date-strip-wrap {
+        grid-template-columns: 36px minmax(0, 1fr) 36px;
+        gap: 7px;
+    }
+
+    .date-nav-button,
+    .modal-overlay:not([data-step="step-horario"]) .time-nav-button {
+        width: 36px;
+        height: 36px;
+    }
+
+    .date-strip {
+        grid-auto-columns: 58px;
     }
 }

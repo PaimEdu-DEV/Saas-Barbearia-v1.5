@@ -1,4 +1,4 @@
-import { api, BARBEARIA_SLUG, cachedUser, clearSession, currentSessionScope, hasSession, saveSession } from "./api.js";
+import { api, BARBEARIA_SLUG, cachedUser, clearSession, currentSessionScope, hasSession, saveSession, updateCachedUser } from "./api.js";
 
 export async function cadastrarUsuario(nome, email, senha, whatsapp) {
   const data = await api("/auth/cadastro", {
@@ -27,8 +27,7 @@ export async function getUsuarioAtual(scope = currentSessionScope()) {
   if (!hasSession(scope)) return null;
   try {
     const user = await api("/auth/me", {}, scope);
-    const userKey = scope === "staff" ? "barbearia_staff_usuario" : "barbearia_cliente_usuario";
-    localStorage.setItem(userKey, JSON.stringify(user));
+    updateCachedUser(scope, user);
     return user;
   } catch {
     clearSession(scope);

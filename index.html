@@ -116,9 +116,11 @@
                     <p id="msg-sem-datas" class="empty-message" style="display:none;"></p>
                 </div>
                 <div id="container-horarios" style="display:none;">
-                    <label class="modal-label">Horarios disponiveis</label>
+                    <div class="booking-periods" id="periodos-horario"></div>
                     <div id="grid-horarios" class="grid-horarios"></div>
                     <p id="msg-sem-horario" class="empty-message" style="display:none;"></p>
+                    <div class="booking-total" id="resumo-horario" style="display:none;"></div>
+                    <button id="btn-continuar-horario" class="btn-primary btn-full" type="button" disabled>Continuar</button>
                 </div>
                 <button class="btn-outline btn-full" onclick="voltarStep1()"><i class="fa-solid fa-arrow-left"></i> Trocar profissional</button>
             </div>

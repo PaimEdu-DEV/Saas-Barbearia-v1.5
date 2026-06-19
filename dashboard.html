@@ -22,6 +22,7 @@
             <a href="#" class="nav-item" data-target="tab-servicos"><i class="fa-solid fa-scissors icon"></i> Servicos</a>
             <a href="#" class="nav-item" data-target="tab-horarios"><i class="fa-regular fa-clock icon"></i> Horarios</a>
             <a href="#" class="nav-item" data-target="tab-equipe"><i class="fa-solid fa-user-tie icon"></i> Equipe</a>
+            <a href="#" class="nav-item" data-target="tab-financeiro"><i class="fa-solid fa-chart-pie icon"></i> Financeiro</a>
         </nav>
         <div class="sidebar-footer">
             <button id="btn-theme-toggle" class="btn-outline btn-full mb-4"><i class="fa-solid fa-moon"></i> Tema escuro</button>
@@ -91,6 +92,16 @@
                         <div class="form-group"><label>Fechamento</label><input type="time" id="hora-fechamento" value="19:00"></div>
                         <div class="form-group"><label>Inicio do almoco</label><input type="time" id="almoco-inicio" value="11:00"></div>
                         <div class="form-group"><label>Fim do almoco</label><input type="time" id="almoco-fim" value="12:00"></div>
+                        <div class="form-group">
+                            <label>Cancelamento do cliente</label>
+                            <select id="cancelamento-antecedencia">
+                                <option value="4">Ate 4 dias antes</option>
+                                <option value="3">Ate 3 dias antes</option>
+                                <option value="2">Ate 2 dias antes</option>
+                                <option value="1">Ate 1 dia antes</option>
+                            </select>
+                            <small class="field-help">Depois desse prazo, o cliente precisa falar com a barbearia.</small>
+                        </div>
                         <button type="submit" class="btn-primary">Salvar horarios</button>
                     </form>
                 </div>
@@ -119,12 +130,16 @@
         <section id="tab-equipe" class="tab-content">
             <div class="flex-between mb-4">
                 <p class="text-muted">Cadastre os barbeiros que aparecerao para o cliente.</p>
-                <button class="btn-primary" onclick="window.abrirModalBarbeiro()">+ Novo barbeiro</button>
+                <button id="btn-novo-barbeiro" class="btn-primary" onclick="window.abrirModalBarbeiro()">+ Novo barbeiro</button>
             </div>
             <div class="table-container">
                 <table class="admin-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Funcao</th><th>Avaliacao</th><th class="actions-column">Acoes</th></tr></thead>
                 <tbody id="lista-equipe"></tbody></table>
             </div>
+        </section>
+
+        <section id="tab-financeiro" class="tab-content">
+            <div id="financeiro-root" class="finance-shell"></div>
         </section>
     </main>
 
@@ -165,11 +180,12 @@
 
     <div id="modal-barbeiro" class="modal-admin" style="display:none;">
         <div class="modal-admin-box">
-            <div class="modal-admin-header"><h2>Novo barbeiro</h2><span onclick="window.fecharModalBarbeiro()">&times;</span></div>
+            <div class="modal-admin-header"><h2 id="modal-barbeiro-titulo">Novo barbeiro</h2><span onclick="window.fecharModalBarbeiro()">&times;</span></div>
             <form id="form-barbeiro">
+                <input type="hidden" id="barb-id">
                 <div class="form-group"><label>Nome</label><input type="text" id="barb-nome" required></div>
                 <div class="form-group"><label>E-mail</label><input type="email" id="barb-email" required></div>
-                <div class="form-group"><label>Senha inicial</label><input type="password" id="barb-senha" minlength="6" required></div>
+                <div class="form-group"><label id="barb-senha-label">Senha inicial</label><input type="password" id="barb-senha" minlength="6" required></div>
                 <div class="form-group"><label>WhatsApp</label><input type="tel" id="barb-tel"></div>
                 <div class="form-group">
                     <label>Foto do barbeiro</label>
@@ -179,7 +195,7 @@
                     </div>
                     <small class="field-help">JPG, PNG ou WebP, ate 1,5 MB.</small>
                 </div>
-                <button type="submit" class="btn-primary btn-full">Cadastrar barbeiro</button>
+                <button type="submit" id="btn-salvar-barbeiro" class="btn-primary btn-full">Cadastrar barbeiro</button>
             </form>
         </div>
     </div>
@@ -188,6 +204,61 @@
         <div class="modal-admin-box modal-cliente-box">
             <div class="modal-admin-header"><h2>Perfil do cliente</h2><span onclick="window.fecharModalCliente()">&times;</span></div>
             <div id="perfil-cliente-conteudo"></div>
+        </div>
+    </div>
+
+    <div id="modal-financeiro" class="modal-admin" style="display:none;">
+        <div class="modal-admin-box modal-financeiro-box">
+            <div class="modal-admin-header">
+                <div><small>Financeiro</small><h2 id="modal-financeiro-titulo">Nova movimentacao</h2></div>
+                <span onclick="window.fecharModalFinanceiro()">&times;</span>
+            </div>
+            <form id="form-financeiro" class="finance-modal-form">
+                <div class="form-group" id="financeiro-campo-tipo">
+                    <label>Tipo</label>
+                    <select id="financeiro-modal-tipo">
+                        <option value="Entrada">Entrada</option>
+                        <option value="Saida">Saida</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label id="financeiro-data-label">Data</label>
+                    <input type="date" id="financeiro-modal-data" required>
+                </div>
+                <div class="form-group">
+                    <label>Categoria</label>
+                    <select id="financeiro-modal-categoria" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="financeiro-modal-status">
+                        <option value="Confirmado">Confirmado</option>
+                        <option value="Pendente">Pendente</option>
+                        <option value="Pago">Pago</option>
+                    </select>
+                </div>
+                <div class="form-group form-group-wide">
+                    <label id="financeiro-descricao-label">Descricao</label>
+                    <input type="text" id="financeiro-modal-descricao" placeholder="Ex: entrada PIX, aluguel, compra de produtos..." required>
+                </div>
+                <div class="form-group">
+                    <label id="financeiro-valor-label">Valor</label>
+                    <input type="number" id="financeiro-modal-valor" min="0" step="0.01" placeholder="0,00" required>
+                </div>
+                <div class="form-group" id="financeiro-campo-pagamento">
+                    <label>Forma de pagamento</label>
+                    <select id="financeiro-modal-pagamento">
+                        <option value="PIX">PIX</option>
+                        <option value="Dinheiro">Dinheiro</option>
+                        <option value="Debito">Debito</option>
+                        <option value="Credito">Credito</option>
+                    </select>
+                </div>
+                <div class="modal-form-actions form-group-wide">
+                    <button type="button" class="btn-outline" onclick="window.fecharModalFinanceiro()">Cancelar</button>
+                    <button type="submit" id="btn-salvar-financeiro" class="btn-primary">Salvar</button>
+                </div>
+            </form>
         </div>
     </div>
 

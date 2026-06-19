@@ -161,6 +161,17 @@
     font-size: .8rem;
 }
 
+.ag-info .cancel-source {
+    width: fit-content;
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 999px;
+    color: #9b3931;
+    background: #f9e4e2;
+    font-size: .72rem;
+    font-weight: 800;
+}
+
 .badge-status {
     display: inline-flex;
     padding: 5px 9px;
@@ -226,6 +237,34 @@
     color: var(--ink-soft);
     font-size: .78rem;
     font-weight: 700;
+}
+
+.modal-campo small,
+.modal-copy {
+    color: var(--text-muted);
+    font-size: .78rem;
+    font-weight: 500;
+}
+
+.modal-copy {
+    margin-bottom: 16px;
+}
+
+.modal-textarea {
+    width: 100%;
+    min-height: 92px;
+    resize: vertical;
+    padding: 12px 13px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--ink);
+    background: #fff;
+    outline: none;
+}
+
+.modal-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196,111,59,.1);
 }
 
 .estrelas-container {
